@@ -1,0 +1,38 @@
+# Managed by alternating-practice
+name: Daily Python practice
+on:
+  schedule:
+    - cron: "17 4 * * *"  # 09:47 India
+    - cron: "47 11 * * *" # 17:17 India, retry if needed
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Test the next solution without publishing
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: daily-python-practice
+  cancel-in-progress: false
+jobs:
+  practice:
+    if: github.event.repository.private && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/practice
+          sparse-checkout-cone-mode: false
+      - name: Verify the catalog
+        if: github.event_name == 'workflow_dispatch' && inputs.preview
+        working-directory: .github/practice
+        run: python3 -B practice.py test
+      - name: Check today's history and test the selected solution
+        working-directory: .github/practice
+        env:
+          GH_TOKEN: ${{ secrets.PRACTICE_TOKEN }}
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.preview }}
+        run: python3 -B daily.py
